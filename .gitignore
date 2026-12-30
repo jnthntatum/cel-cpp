@@ -9,3 +9,8 @@ clang.bazelrc
 user.bazelrc
 local_tsan.bazelrc
 MODULE.bazel.lock
+site/web/node_modules/
+site/web/dist/
+site/web/public/wasm/
+site/wasm/bazel-*
+site/wasm/MODULE.bazel.lock

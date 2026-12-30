@@ -1,0 +1,45 @@
+module(
+    name = "cel_cpp_playground_wasm",
+)
+
+bazel_dep(
+    name = "cel-cpp",
+    version = "",
+)
+local_path_override(
+    module_name = "cel-cpp",
+    path = "../..",
+)
+
+# Bzlmod only honors `git_override` in the root module, so mirror the overrides
+# from ../../MODULE.bazel until those modules are published on BCR.
+bazel_dep(
+    name = "cel-spec",
+    version = "0.25.3",
+    repo_name = "com_google_cel_spec",
+)
+git_override(
+    module_name = "cel-spec",
+    commit = "6dccde40b346f89761ddb890abc6ca503a453134",
+    remote = "https://github.com/cel-expr/cel-spec",
+)
+
+bazel_dep(
+    name = "cel-conformance",
+    version = "0.1.0",
+    repo_name = "cel_conformance",
+)
+git_override(
+    module_name = "cel-conformance",
+    commit = "f097409a75f4189e0ddf04be930ce57b9a3cc5ed",
+    remote = "https://github.com/cel-expr/cel-conformance",
+)
+
+bazel_dep(
+    name = "emsdk",
+    version = "6.0.11",
+)
+bazel_dep(
+    name = "rules_cc",
+    version = "0.2.22",
+)

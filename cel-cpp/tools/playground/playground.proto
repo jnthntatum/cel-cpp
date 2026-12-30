@@ -1,0 +1,156 @@
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     https://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package cel.playground;
+
+import "google/protobuf/struct.proto";
+
+// Mirrors the environment configuration options supported by `cel::Config`
+// and the CEL YAML environment format (`env/env_yaml.h`).
+message EnvConfig {
+  string name = 1;
+  string description = 2;
+  ContainerConfig container = 3;
+  repeated ExtensionConfig extensions = 4;
+  StandardLibraryConfig stdlib = 5;
+  // Optional context protobuf message type name.
+  string context_variable = 6;
+  repeated TypeDeclaration types = 7;
+  repeated VariableConfig variables = 8;
+  repeated FunctionConfig functions = 9;
+}
+
+message ContainerConfig {
+  string name = 1;
+  repeated string abbreviations = 2;
+  message Alias {
+    string alias = 1;
+    string qualified_name = 2;
+  }
+  repeated Alias aliases = 3;
+}
+
+message ExtensionConfig {
+  string name = 1;
+  // Accepts "latest", a non-negative integer string (e.g. "0", "1", "2"),
+  // or empty string (defaults to version 0, matching cel::Config / env_yaml).
+  string version = 2;
+}
+
+message FunctionSelector {
+  string name = 1;
+  // If empty, applies to all overloads of `name`.
+  repeated string overload_ids = 2;
+}
+
+message StandardLibraryConfig {
+  bool disabled = 1;
+  bool disable_macros = 2;
+  repeated string include_macros = 3;
+  repeated string exclude_macros = 4;
+  repeated FunctionSelector include_functions = 5;
+  repeated FunctionSelector exclude_functions = 6;
+}
+
+message TypeInfo {
+  string type_name = 1;
+  repeated TypeInfo params = 2;
+  bool is_type_param = 3;
+}
+
+message TypeDeclaration {
+  string name = 1;
+  // Defaults to "opaque".
+  string kind = 2;
+  // Type parameters, e.g. ["~K", "~V"].
+  repeated string params = 3;
+}
+
+message VariableConfig {
+  string name = 1;
+  string description = 2;
+  // Shorthand type signature (e.g. "int", "list<string>", "map<string, dyn>").
+  // Mutually exclusive with `type_info`.
+  string type = 3;
+  // Structured type specification (alternative to `type`).
+  TypeInfo type_info = 4;
+  // Optional compile-time constant value (matching `cel::Config::VariableConfig::value`).
+  google.protobuf.Value constant_value = 5;
+}
+
+message FunctionOverloadConfig {
+  string id = 1;
+  repeated string examples = 2;
+  // Shorthand overload signature, e.g. "string.greet(int)" or "add(int, int)".
+  // Mutually exclusive with `target` and `args`.
+  string signature = 3;
+  // Receiver type signature for member functions (when not using `signature`).
+  string target = 4;
+  // Parameter type signatures (when not using `signature`).
+  repeated string args = 5;
+  // Return type signature, e.g. "string" or "list<int>".
+  string return_type = 6;
+}
+
+message FunctionConfig {
+  string name = 1;
+  string description = 2;
+  repeated FunctionOverloadConfig overloads = 3;
+}
+
+message EvaluateRequest {
+  string expression = 1;
+  EnvConfig env = 2;
+  // Runtime variable bindings as a JSON object; values are coerced according
+  // to declared variable types in `env.variables`.
+  google.protobuf.Struct bindings = 3;
+  // When true, stops after parse + type-check (skipping runtime evaluation).
+  bool compile_only = 4;
+  // Safety limit for comprehension iterations (defaults to 10000, capped at 100000).
+  int32 max_comprehension_iterations = 5;
+}
+
+message Issue {
+  string severity = 1;  // "ERROR", "WARNING", "INFORMATION", "DEPRECATED"
+  int32 line = 2;
+  int32 column = 3;
+  string message = 4;
+}
+
+message EvaluateResponse {
+  bool ok = 1;
+  // Pipeline stage where execution finished or failed:
+  // "request", "config", "compile", "bind", "eval", or "ok".
+  string stage = 2;
+  string error = 3;
+  repeated Issue issues = 4;
+  string checked_type = 5;
+  string ast_text = 6;
+  string result_type = 7;
+  string result_debug = 8;
+  google.protobuf.Value result_json = 9;
+}
+
+message ExtensionMetadata {
+  string name = 1;
+  string alias = 2;
+  int32 latest_version = 3;
+  string description = 4;
+}
+
+message MetadataResponse {
+  repeated ExtensionMetadata extensions = 1;
+}

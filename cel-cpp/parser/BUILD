@@ -19,6 +19,11 @@ package(default_visibility = ["//visibility:public"])
 
 licenses(["notice"])
 
+config_setting(
+    name = "wasm32",
+    constraint_values = ["@platforms//cpu:wasm32"],
+)
+
 cc_library(
     name = "parser",
     srcs = [
@@ -27,6 +32,10 @@ cc_library(
     hdrs = [
         "parser.h",
     ],
+    defines = select({
+        ":wasm32": ["EXCLUDE_CEL_ANTLR_PARSER"],
+        "//conditions:default": [],
+    }),
     deps = [
         ":macro",
         ":macro_registry",
@@ -38,12 +47,14 @@ cc_library(
         "//cel-cpp/common/ast:expr_proto",
         "//cel-cpp/common/ast:source_info_proto",
         "//cel-cpp/internal:status_macros",
-        "//cel-cpp/parser/internal:antlr_parser",
         "//cel-cpp/parser/internal:pratt_parser",
         "@com_google_absl//absl/status:statusor",
         "@com_google_absl//absl/strings:string_view",
         "@com_google_cel_spec//proto/cel/expr:syntax_cc_proto",
-    ],
+    ] + select({
+        ":wasm32": [],
+        "//conditions:default": ["//cel-cpp/parser/internal:antlr_parser"],
+    }),
 )
 
 cc_library(

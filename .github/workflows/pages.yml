@@ -1,0 +1,94 @@
+name: Deploy Site (GitHub Pages)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-wasm:
+    name: Build CEL Playground WASM
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bazel and Bazelisk
+        uses: bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}-wasm
+          repository-cache: true
+
+      - name: Build WASM Playground Artifact
+        working-directory: site/wasm
+        run: |
+          bazelisk build //:cel_playground_wasm
+          mkdir -p out
+          cp -f bazel-bin/cel_playground.js bazel-bin/cel_playground.wasm out/
+          ls -lh out/
+
+      - name: Upload WASM Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cel-playground-wasm
+          path: site/wasm/out/
+          retention-days: 1
+
+  build-site:
+    name: Build Static Site
+    needs: build-wasm
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Download WASM Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: cel-playground-wasm
+          path: site/web/public/wasm
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/web/package-lock.json
+
+      - name: Install, Typecheck, and Build Site
+        working-directory: site/web
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site/web/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build-site
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

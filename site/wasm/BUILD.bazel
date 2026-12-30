@@ -1,0 +1,47 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+load("@emsdk//emscripten_toolchain:wasm_rules.bzl", "wasm_cc_binary")
+load("@rules_cc//cc:defs.bzl", "cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_binary(
+    name = "cel_playground",
+    srcs = ["bindings.cc"],
+    linkopts = [
+        "-Os",
+        "--bind",
+        "-sMODULARIZE=1",
+        "-sEXPORT_ES6=1",
+        "-sEXPORT_NAME=createCelPlaygroundModule",
+        "-sALLOW_MEMORY_GROWTH=1",
+        "-sENVIRONMENT=web,worker",
+        "-sFILESYSTEM=0",
+        "-sASSERTIONS=0",
+    ],
+    deps = [
+        "@cel-cpp//cel-cpp/tools/playground:engine",
+    ],
+)
+
+wasm_cc_binary(
+    name = "cel_playground_wasm",
+    cc_target = ":cel_playground",
+    outputs = [
+        "cel_playground.js",
+        "cel_playground.wasm",
+    ],
+    threads = "off",
+)
